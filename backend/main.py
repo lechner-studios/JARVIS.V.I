@@ -16,6 +16,7 @@ from agents.models import AgentResult, AgentStatus
 from agents.orchestrator import ResearchOrchestrator
 from capture.audio_handler import AudioCommandProcessor
 from capture.frame_handler import FrameHandler
+from capture.safe_fetch import UnsafeUrlError, fetch_public_image
 from capture.service import CaptureService
 from capture.telegram_bot import TelegramCaptureBot, create_telegram_bot
 from capture.webhook import router as webhook_router
@@ -295,23 +296,23 @@ async def identify(body: IdentifyRequest) -> IdentifyResponse:
     """Identify a person by name + image URL. Downloads the image, runs the full pipeline."""
     capture_id = f"identify_{uuid4().hex[:12]}"
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        try:
-            resp = await client.get(body.image_url)
-            resp.raise_for_status()
-        except httpx.HTTPStatusError as exc:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Failed to download image: HTTP {exc.response.status_code}",
-            ) from exc
-        except httpx.RequestError as exc:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Failed to download image: {exc}",
-            ) from exc
+    try:
+        image_data, raw_content_type = await fetch_public_image(body.image_url)
+    except UnsafeUrlError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"image_url rejected: {exc}",
+        ) from exc
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Failed to download image: HTTP {exc.response.status_code}",
+        ) from exc
+    except httpx.RequestError as exc:
+        logger.warning("identify: image download failed for capture {}: {}", capture_id, exc)
+        raise HTTPException(status_code=400, detail="Failed to download image") from exc
 
-    content_type = resp.headers.get("content-type", "image/jpeg").split(";")[0]
-    image_data = resp.content
+    content_type = raw_content_type.split(";")[0]
 
     result = await pipeline.process(
         capture_id=capture_id,
