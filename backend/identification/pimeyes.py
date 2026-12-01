@@ -18,6 +18,7 @@ from PIL import Image
 
 from config import Settings
 from identification.models import FaceSearchMatch, FaceSearchRequest, FaceSearchResult
+from url_host import host_is
 
 _BASE_URL = "https://pimeyes.com"
 _HEADERS = {
@@ -301,7 +302,7 @@ class PimEyesSearcher:
         seen: set[str] = set()
         for url in urls:
             # Skip PimEyes internal URLs
-            if "pimeyes.com" in url:
+            if host_is(url, "pimeyes.com"):
                 continue
             if url in seen:
                 continue
@@ -460,7 +461,7 @@ class PimEyesSearcher:
         path = parsed.path.strip("/")
 
         # LinkedIn: /in/john-doe → "John Doe"
-        if "linkedin.com" in url:
+        if host_is(url, "linkedin.com"):
             match = re.search(r"/in/([^/?]+)", path)
             if match:
                 slug = match.group(1)
@@ -472,7 +473,7 @@ class PimEyesSearcher:
         # Twitter/X: /username → not a name usually, skip
         # Instagram: /username → not a name usually, skip
         # Facebook: /people/John-Doe or /john.doe
-        if "facebook.com" in url:
+        if host_is(url, "facebook.com"):
             match = re.search(r"/people/([^/?]+)", path)
             if match:
                 return match.group(1).replace("-", " ").title()

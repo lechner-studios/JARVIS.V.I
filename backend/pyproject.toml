@@ -45,7 +45,7 @@ dev = [
 ]
 
 [tool.setuptools]
-py-modules = ["config", "env_check", "main", "pipeline", "schemas", "tasks"]
+py-modules = ["config", "env_check", "main", "pipeline", "schemas", "tasks", "url_host"]
 packages = ["agents", "capture", "db", "enrichment", "eval", "identification", "memory", "observability", "synthesis"]
 
 [tool.pytest.ini_options]
