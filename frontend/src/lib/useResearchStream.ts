@@ -16,6 +16,18 @@ function cleanSnippet(text: string): string {
     .trim();
 }
 
+/** True when the URL's host is the Browser Use live-view host. A substring
+ *  check would also accept e.g. https://example.com/?live.browser-use.com,
+ *  and the result is used as an iframe src. */
+export function isBrowserUseLiveUrl(url: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === "https:" && hostname === "live.browser-use.com";
+  } catch {
+    return false;
+  }
+}
+
 /** Map agent_name from backend to display-friendly source label + type.
  *  The card should show WHAT was found and WHERE, not which internal tool fetched it.
  *  When a URL is available, we derive the source name from the domain. */
@@ -113,7 +125,7 @@ function extractAgentMeta(result: Record<string, unknown>): { taskId?: string; l
   }
   // Fallback: check urls_found for live.browser-use.com URLs
   const urls = (result.urls_found ?? []) as string[];
-  const liveUrl = urls.find((u) => u.includes("live.browser-use.com"));
+  const liveUrl = urls.find(isBrowserUseLiveUrl);
   return { liveUrl };
 }
 
@@ -197,7 +209,7 @@ export function useResearchStream() {
         const { taskId, liveUrl: agentLiveUrl } = extractAgentMeta(result);
 
         // Pick best URL: first non-live URL, or first URL
-        const sourceUrl = urlsFound.find((u) => !u.includes("live.browser-use.com")) ?? urlsFound[0];
+        const sourceUrl = urlsFound.find((u) => !isBrowserUseLiveUrl(u)) ?? urlsFound[0];
         // Derive source name from URL domain (not from internal tool name)
         const { nm, tp } = agentToSource(agentName, sourceUrl);
 
