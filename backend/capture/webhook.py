@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from capture.safe_fetch import UnsafeUrlError, fetch_public_image
 from pipeline import CapturePipeline
 
 router = APIRouter(prefix="/api/capture", tags=["capture"])
@@ -99,21 +100,17 @@ async def capture_url(body: UrlRequest) -> CaptureResponse:
     capture_id = f"cap_{uuid4().hex[:12]}"
 
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.get(body.url)
-            resp.raise_for_status()
-            data = resp.content
-            content_type = resp.headers.get("content-type", "image/jpeg")
+        data, content_type = await fetch_public_image(body.url)
+    except UnsafeUrlError as exc:
+        raise HTTPException(status_code=400, detail=f"url rejected: {exc}") from exc
     except httpx.HTTPStatusError as exc:
         raise HTTPException(
             status_code=400,
             detail=f"Image download failed with status {exc.response.status_code}",
         ) from exc
     except httpx.RequestError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Image download failed: {exc}",
-        ) from exc
+        logger.warning("URL capture {} download failed: {}", capture_id, exc)
+        raise HTTPException(status_code=400, detail="Image download failed") from exc
 
     if not data:
         raise HTTPException(status_code=400, detail="Downloaded image is empty")

@@ -35,23 +35,13 @@ async def test_identify_success(client: AsyncClient) -> None:
         success=True,
     )
 
-    # Mock httpx.AsyncClient.get to return fake image data
-    mock_response = AsyncMock()
-    mock_response.status_code = 200
-    mock_response.headers = {"content-type": "image/jpeg"}
-    mock_response.content = b"\xff\xd8\xff\xe0fake_jpeg_data"
-    mock_response.raise_for_status = lambda: None
+    # Mock the image download to return fake image data
+    fake_download = AsyncMock(return_value=(b"\xff\xd8\xff\xe0fake_jpeg_data", "image/jpeg"))
 
     with (
-        patch("main.httpx.AsyncClient") as mock_httpx_cls,
+        patch("main.fetch_public_image", fake_download),
         patch("main.pipeline.process", new_callable=AsyncMock, return_value=fake_result),
     ):
-        mock_httpx_instance = AsyncMock()
-        mock_httpx_instance.get = AsyncMock(return_value=mock_response)
-        mock_httpx_instance.__aenter__ = AsyncMock(return_value=mock_httpx_instance)
-        mock_httpx_instance.__aexit__ = AsyncMock(return_value=None)
-        mock_httpx_cls.return_value = mock_httpx_instance
-
         resp = await client.post(
             "/api/capture/identify",
             json={"name": "Sam Altman", "image_url": "https://example.com/sam.jpg"},
@@ -125,3 +115,26 @@ async def test_get_person_not_found(client: AsyncClient) -> None:
 
     assert resp.status_code == 404
     assert "not found" in resp.json()["detail"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "image_url",
+    [
+        "http://127.0.0.1:8000/api/health",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://10.0.0.5/photo.jpg",
+        "file:///etc/passwd",
+    ],
+)
+async def test_identify_rejects_non_public_image_url(client: AsyncClient, image_url: str) -> None:
+    """Identify endpoint must not download from loopback, private or metadata addresses."""
+    with patch("main.pipeline.process", new_callable=AsyncMock) as process:
+        resp = await client.post(
+            "/api/capture/identify",
+            json={"name": "Test Person", "image_url": image_url},
+        )
+
+    assert resp.status_code == 400
+    assert "image_url rejected" in resp.json()["detail"]
+    process.assert_not_awaited()
