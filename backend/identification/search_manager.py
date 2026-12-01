@@ -8,6 +8,7 @@ from config import Settings
 from identification.models import FaceSearchRequest, FaceSearchResult
 from identification.pimeyes import PimEyesSearcher
 from identification.reverse_search import ReverseImageSearcher
+from url_host import host_is_any
 
 
 class FaceSearchManager:
@@ -88,7 +89,7 @@ class FaceSearchManager:
         seen: set[str] = set()
         for match in result.matches:
             if match.url and match.url not in seen:
-                if any(domain in match.url for domain in social_domains):
+                if host_is_any(match.url, social_domains):
                     urls.append(match.url)
                     seen.add(match.url)
         return urls

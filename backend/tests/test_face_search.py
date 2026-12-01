@@ -329,6 +329,28 @@ class TestFaceSearchManager:
         assert "https://github.com/alice" in urls
         assert "https://random-blog.com/post" not in urls
 
+    def test_profile_urls_compare_the_host_not_the_text(self) -> None:
+        manager = self._make_manager()
+        social = [
+            "https://x.com/alice",
+            "https://www.linkedin.com/in/alice",
+            "https://m.facebook.com/alice.example",
+        ]
+        other = [
+            # "x.com" is the tail of these hosts, not their domain.
+            "https://www.dropbox.com/s/abc/photo.jpg",
+            "https://netflix.com/title/1",
+            # A social domain in the path, the query or as a subdomain label.
+            "https://example.org/linkedin.com/in/alice",
+            "https://example.org/?next=https://github.com/alice",
+            "https://github.com.example.org/alice",
+        ]
+        result = FaceSearchResult(
+            matches=[FaceSearchMatch(url=u, similarity=0.5, source="t") for u in social + other],
+            success=True,
+        )
+        assert manager.profile_urls_from_results(result) == social
+
 
 # --- Pipeline Integration with Face Search ---
 

@@ -383,7 +383,7 @@ def test_synthesis_build_raw_data_block_full() -> None:
     )
     block = engine._build_raw_data_block(request)
     assert "Face Search URLs" in block
-    assert "pimeyes.com" in block
+    assert "  - https://pimeyes.com/result/1" in block
     assert "Enrichment Results" in block
     assert "Engineer at Google" in block
     assert "Known Social Profiles" in block

@@ -14,10 +14,18 @@ import httpx
 from loguru import logger
 
 from config import Settings
+from url_host import host_is_any
 
 BASE_URL = "https://api.sixtyfour.ai"
 POLL_INTERVAL_S = 3.0
 MAX_POLL_ATTEMPTS = 60  # 3min max
+# A CSV cell without a scheme counts as a URL when its host is one of these.
+_PROFILE_DOMAINS = frozenset({"linkedin.com", "twitter.com", "github.com"})
+
+
+def _is_url_cell(value: str) -> bool:
+    """True for a CSV cell that holds a URL, with or without a scheme."""
+    return value.startswith("http") or host_is_any(value, _PROFILE_DOMAINS)
 
 
 @dataclass(frozen=True)
@@ -288,12 +296,7 @@ class SixtyFourClient:
                 rows.append(dict(row))
                 # Extract any URL-like fields
                 for _key, value in row.items():
-                    if value and (
-                        value.startswith("http")
-                        or "linkedin.com" in value
-                        or "twitter.com" in value
-                        or "github.com" in value
-                    ):
+                    if value and _is_url_cell(value):
                         urls_found.append(value)
 
             logger.info(
