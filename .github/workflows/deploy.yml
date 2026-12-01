@@ -6,6 +6,12 @@ on:
     branches:
       - main
 
+# Default for jobs without their own block: frontend-vercel only checks out the
+# code and deploys with its Vercel token. backend-image sets its own
+# (packages: write for the GHCR push).
+permissions:
+  contents: read
+
 jobs:
   backend-image:
     name: Backend Image
