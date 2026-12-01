@@ -262,8 +262,10 @@ class PimEyesSearcher:
             # Poll for completion (max 90 seconds)
             for _ in range(45):
                 await asyncio.sleep(2.0)
-                status = await client.tasks.get_task_status(task_id)
-                if status.status in ("finished", "stopped"):
+                status = await client.tasks.status(task_id)
+                # SDK 3 returns a TaskStatus enum; SDK 2 returned a plain string.
+                state = getattr(status.status, "value", status.status)
+                if state in ("finished", "stopped"):
                     output = status.output or ""
                     logger.info(
                         "PimEyes BU fallback: completed, output_len={}", len(output)
