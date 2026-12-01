@@ -4,6 +4,8 @@ const path = require("path");
 const { WebSocketServer, WebSocket } = require("ws");
 const crypto = require("crypto");
 
+const PUBLIC_DIR = path.join(__dirname, "public");
+
 const PORT = process.env.PORT || 8080;
 const rooms = new Map(); // roomCode -> { creator: ws, viewers: Map<viewerId, ws>, destroyTimer: timeout|null }
 
@@ -64,11 +66,25 @@ const httpServer = http.createServer((req, res) => {
     return;
   }
 
-  let filePath = path.join(
-    __dirname,
-    "public",
-    req.url === "/" ? "index.html" : req.url
+  // Resolve the request path inside public/ and refuse anything that resolves
+  // outside it (e.g. /../index.js or an encoded %2e%2e%2f).
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+  } catch {
+    res.writeHead(400);
+    res.end("Bad request");
+    return;
+  }
+  const filePath = path.resolve(
+    PUBLIC_DIR,
+    "." + (urlPath === "/" ? "/index.html" : urlPath)
   );
+  if (!filePath.startsWith(PUBLIC_DIR + path.sep)) {
+    res.writeHead(404);
+    res.end("Not found");
+    return;
+  }
 
   const ext = path.extname(filePath);
   const contentTypes = {
