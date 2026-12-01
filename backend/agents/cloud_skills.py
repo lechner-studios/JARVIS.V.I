@@ -223,9 +223,11 @@ class CloudSkillRunner:
 
             for _ in range(max_polls):
                 await asyncio.sleep(POLL_INTERVAL_SECONDS)
-                status = await client.tasks.get_task_status(task_id)
+                status = await client.tasks.status(task_id)
+                # SDK 3 returns a TaskStatus enum; SDK 2 returned a plain string.
+                state = getattr(status.status, "value", status.status)
 
-                if status.status in ("finished", "stopped"):
+                if state in ("finished", "stopped"):
                     output = {
                         "output": status.output or "",
                         "success": bool(status.is_success),

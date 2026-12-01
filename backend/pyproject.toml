@@ -10,8 +10,8 @@ requires-python = ">=3.11, <3.14"
 dependencies = [
   "agentmail>=0.2.22",
   "anthropic>=0.52.0",
-  "browser-use>=0.12.0",
-  "browser-use-sdk>=2.0.15",
+  "browser-use>=0.13.14,<0.14",
+  "browser-use-sdk>=3.10.0,<4",
   "exa-py>=2.6.1",
   "fastapi>=0.116.0",
   "httpx>=0.28.1",
