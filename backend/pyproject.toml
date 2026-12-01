@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "jarvis-backend"
 version = "0.1.0"
 description = "FastAPI control plane for the JARVIS YC hackathon project"
-requires-python = ">=3.11, <3.14"
+requires-python = ">=3.11.5, <3.14"
 dependencies = [
   "agentmail>=0.2.22",
   "anthropic>=0.52.0",
@@ -79,4 +79,19 @@ select = ["B", "E", "F", "I", "UP"]
 [dependency-groups]
 dev = [
     "pytest-asyncio>=1.3.0",
+]
+
+[tool.uv]
+# Security overrides. browser-use pins pillow, pypdf and mcp to exact
+# versions with open advisories, anthropic 0.76 holds anyio back, and
+# PicImageSearch holds lxml back. Each override is capped below the next
+# major. Drop an entry once the dependency that pins it releases a fixed pin.
+# Only uv reads this table: `pip install .` (the Dockerfile) ignores it.
+override-dependencies = [
+  "pillow>=13.0.0,<14",
+  "pypdf>=6.21.4,<7",
+  "mcp>=2.2.0,<3",
+  "anyio>=4.14.2,<5",
+  "soupsieve>=4.0.0,<5",
+  "lxml>=6.1.0,<7",
 ]
