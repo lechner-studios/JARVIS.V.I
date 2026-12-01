@@ -29,23 +29,13 @@ jobs:
         run: uv sync --extra dev
 
       - name: Audit dependencies
-        # browser-use 0.12.x pins authlib==1.6.6, pillow==12.1.0, and pypdf==6.6.2
-        # exactly — these CVEs cannot be fixed until browser-use releases updated deps.
+        # The export is the lockfile, fully pinned, with the [tool.uv] overrides
+        # from pyproject.toml applied. --no-deps --disable-pip audits it as-is:
+        # pip would re-resolve it, ignore the overrides and stop on the pins
+        # they replace (e.g. browser-use's pillow==12.3.0).
         run: |
-          uv tool run pip-audit --requirement <(uv export --no-hashes) \
-            --ignore-vuln CVE-2026-28802 \
-            --ignore-vuln CVE-2026-27962 \
-            --ignore-vuln CVE-2026-28490 \
-            --ignore-vuln CVE-2026-25990 \
-            --ignore-vuln CVE-2026-27026 \
-            --ignore-vuln CVE-2026-27024 \
-            --ignore-vuln CVE-2026-27025 \
-            --ignore-vuln CVE-2026-27628 \
-            --ignore-vuln CVE-2026-27888 \
-            --ignore-vuln CVE-2026-28351 \
-            --ignore-vuln CVE-2026-28804 \
-            --ignore-vuln CVE-2026-31826 \
-            --ignore-vuln CVE-2026-33123
+          uv tool run pip-audit --no-deps --disable-pip \
+            --requirement <(uv export --frozen --no-hashes --no-emit-project)
 
       - name: Ruff
         run: uv run ruff check .
